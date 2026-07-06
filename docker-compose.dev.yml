@@ -1,0 +1,11 @@
+services:
+  jwt:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    working_dir: /workspace/panulat-jwt
+    volumes:
+      - ..:/workspace
+    environment:
+      COMPOSER_ALLOW_SUPERUSER: "1"
+    command: sh -lc "composer install --prefer-dist --no-interaction --no-progress && composer check"

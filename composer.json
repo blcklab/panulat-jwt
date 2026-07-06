@@ -1,0 +1,53 @@
+{
+    "name": "blcklab/panulat-jwt",
+    "description": "Lightweight JWT authentication package for Panulat REST APIs.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "php",
+        "jwt",
+        "json-web-token",
+        "auth",
+        "api",
+        "panulat"
+    ],
+    "require": {
+        "php": "^8.3",
+        "ext-json": "*",
+        "blcklab/panulat-core": "^0.1.1"
+    },
+    "require-dev": {
+        "friendsofphp/php-cs-fixer": "^3.0",
+        "phpstan/phpstan": "^2.0",
+        "phpunit/phpunit": "^11.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Panulat\\Jwt\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Panulat\\Jwt\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit --testdox",
+        "test:unit": "phpunit --testsuite Unit --testdox",
+        "test:feature": "phpunit --testsuite Feature --testdox",
+        "stan": "phpstan analyse",
+        "cs-fix": "php-cs-fixer fix",
+        "check": [
+            "@stan",
+            "@test"
+        ]
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "phpstan/extension-installer": false
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
