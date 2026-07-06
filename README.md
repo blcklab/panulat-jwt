@@ -1,8 +1,8 @@
 # Panulat JWT
 
-Lightweight JWT authentication package for Panulat REST APIs.
+Lightweight JWT authentication for Panulat REST APIs.
 
-`blcklab/panulat-jwt` keeps JWT outside `panulat-core`, while still plugging into Panulat through middleware and a service provider.
+`blcklab/panulat-jwt` adds JWT support to Panulat through a service provider, middleware, and route middleware aliases.
 
 ## Install
 
@@ -10,30 +10,43 @@ Lightweight JWT authentication package for Panulat REST APIs.
 composer require blcklab/panulat-jwt
 ```
 
-`blcklab/panulat-core` is installed as a package dependency.
+`blcklab/panulat-core` is installed automatically as a package dependency.
 
-## Usage with Panulat
+## Register the Provider
 
-Register the provider in your Panulat app:
+Add the JWT service provider to your Panulat application providers:
 
 ```php
 Panulat\Jwt\JwtServiceProvider::class
 ```
 
-Then protect routes using the registered middleware alias:
+The provider registers:
+
+* `Panulat\Jwt\JwtService`
+* `Panulat\Jwt\JwtMiddleware`
+* `auth` middleware alias
+* `jwt` middleware alias
+
+## Configuration
+
+The JWT service uses your application JWT configuration.
+
+Example:
 
 ```php
-$router->get('/v1/me', MeController::class, ['auth']);
+return [
+    'secret' => panulat_env('JWT_SECRET', 'change-me'),
+    'ttl' => 3600,
+];
 ```
 
-The middleware reads the `Authorization: Bearer <token>` header and attaches these request attributes:
+For production, always use a strong secret:
 
-```php
-$request->getAttribute('user');
-$request->getAttribute('jwt_claims');
+```env
+JWT_SECRET=your-secure-random-secret
 ```
 
-## Creating tokens
+## Creating Tokens
 
 ```php
 use Panulat\Jwt\JwtService;
@@ -45,36 +58,104 @@ $token = $jwt->encode([
     'email' => 'user@example.com',
     'exp' => time() + 3600,
 ]);
+```
 
+## Decoding Tokens
+
+```php
 $claims = $jwt->decode($token, ['sub']);
 ```
 
-## Local development with Docker
+The second argument defines the required claims. If a required claim is missing, or if the token is invalid, a JWT exception is thrown.
 
-Use this workspace structure when testing locally:
+## Protecting Routes
+
+Use the `auth` or `jwt` middleware alias to protect routes:
+
+```php
+$router->get('/v1/me', [MeController::class, 'show'], ['auth']);
+```
+
+or:
+
+```php
+$router->get('/v1/me', [MeController::class, 'show'], ['jwt']);
+```
+
+The middleware reads the bearer token from the request header:
+
+```http
+Authorization: Bearer <token>
+```
+
+## Request Attributes
+
+After a valid token is decoded, the middleware attaches JWT data to the request:
+
+```php
+$request->getAttribute('user');
+$request->getAttribute('jwt_claims');
+```
+
+`user` contains the resolved user value from the token when available.
+
+`jwt_claims` contains the decoded token claims.
+
+## Example Controller
+
+```php
+use Panulat\Http\Request;
+use Panulat\Http\Response;
+
+final class MeController
+{
+    public function show(Request $request): Response
+    {
+        return Response::json([
+            'data' => [
+                'user' => $request->getAttribute('user'),
+                'claims' => $request->getAttribute('jwt_claims'),
+            ],
+        ]);
+    }
+}
+```
+
+## Error Handling
+
+Invalid, expired, missing, or malformed tokens are converted into Panulat unauthorized responses by the middleware.
+
+Typical response status:
 
 ```txt
-workspace/
-├── panulat-core/
-└── panulat-jwt/
+401 Unauthorized
 ```
 
-Run from `panulat-jwt`:
+## Scope
 
-```bash
-docker compose -f docker-compose.dev.yml up --build
-```
+This package intentionally stays small.
 
-Or run commands manually:
+Included:
 
-```bash
-docker compose -f docker-compose.dev.yml run --rm jwt composer install
-docker compose -f docker-compose.dev.yml run --rm jwt composer stan
-docker compose -f docker-compose.dev.yml run --rm jwt composer test
-docker compose -f docker-compose.dev.yml run --rm jwt composer check
-```
+* HS256 JWT encode and decode support
+* JWT validation
+* Expiration handling
+* Required claim checks
+* Panulat middleware integration
+* `auth` and `jwt` middleware aliases
 
-## Quality checks
+Not included:
+
+* OAuth
+* Sessions
+* Refresh token storage
+* Database token blacklist
+* Roles and permissions
+* Social login
+
+Those features can be added through separate packages or application code.
+
+## Quality Checks
 
 ```bash
 composer stan
@@ -82,31 +163,6 @@ composer test
 composer check
 ```
 
-## Publish
+## License
 
-Before publishing, replace the local development Composer file with the final one:
-
-```bash
-cp composer.final.json composer.json
-composer validate --strict
-composer update
-composer check
-```
-
-Then tag:
-
-```bash
-git tag v0.1.0
-git push origin main --tags
-```
-
-## Design
-
-The package stays intentionally small:
-
-- `JwtService` handles HS256 JWT encode/decode/verify logic.
-- `JwtException` represents JWT-specific failures.
-- `JwtMiddleware` adapts JWT errors to Panulat `UnauthorizedException`.
-- `JwtServiceProvider` registers the service and the `auth` / `jwt` aliases.
-
-No OAuth, no database token storage, no roles/permissions, and no refresh-token system are included in this package.
+MIT
