@@ -1,3 +1,11 @@
+<p align="left">
+  <img src="https://img.shields.io/packagist/v/blcklab/panulat-jwt?style=flat-square" alt="Packagist version" />
+  <img src="https://img.shields.io/packagist/dm/blcklab/panulat-jwt?style=flat-square" alt="downloads" />
+  <img src="https://github.com/blcklab/panulat-jwt/actions/workflows/ci.yml/badge.svg" alt="CI" />
+  <img src="https://img.shields.io/github/license/blcklab/panulat-jwt?v=2" alt="license" />
+</p>
+
+
 # Panulat JWT
 
 Lightweight JWT authentication for Panulat REST APIs.
